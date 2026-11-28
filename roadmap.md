@@ -1,0 +1,3 @@
+- [ ] Build an original, single-level DOS-era first-person maze shooter inspired by classic id Software games, with right-side movement and left-side firing.
+- [ ] Add three spell weapons, responsive controls, synthesized effects and ambient audio.
+- [ ] Run focused tests and verify the live game flow on desktop and mobile.

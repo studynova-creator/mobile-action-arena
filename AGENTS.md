@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Game architecture
+
+- Keep the Three.js level in a client-only module loaded after hydration, so graphics APIs never run during server rendering.
