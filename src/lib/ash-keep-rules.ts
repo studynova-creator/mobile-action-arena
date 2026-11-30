@@ -47,6 +47,7 @@ export const WEAPONS = [
 ] as const;
 
 export type WeaponId = (typeof WEAPONS)[number]["id"];
+export type GamePhase = "running" | "paused" | "won" | "lost";
 
 export const getWeapon = (id: WeaponId) => WEAPONS.find((weapon) => weapon.id === id);
 

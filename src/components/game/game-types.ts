@@ -1,8 +1,6 @@
 import type { RefObject } from "react";
 
-import type { WeaponId } from "@/lib/ash-keep-rules";
-
-export type GamePhase = "running" | "paused" | "won" | "lost";
+import type { GamePhase, WeaponId } from "@/lib/ash-keep-rules";
 
 export interface ArenaControls {
   moveX: number;

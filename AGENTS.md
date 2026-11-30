@@ -31,4 +31,4 @@ use the editor.
 
 ## Game architecture
 
-- Keep the Three.js level in a client-only module loaded after hydration, so graphics APIs never run during server rendering.
+- Keep game rules in plain TypeScript, mount the React Three Fiber canvas client-only, and mark its wrapper ready after the first rendered frame so simulation stays testable without running browser graphics during server rendering.
