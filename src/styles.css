@@ -37,6 +37,7 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
+  --font-sans: var(--font-ui);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -106,6 +107,41 @@
   --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
   --sidebar-border: oklch(0.929 0.013 255.508);
   --sidebar-ring: oklch(0.704 0.04 256.788);
+  --radius: 0.25rem;
+  --font-ui: "Trebuchet MS", "Arial Narrow", sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-mono: "Courier New", monospace;
+  --background: oklch(0.15 0.022 244);
+  --foreground: oklch(0.92 0.035 86);
+  --card: oklch(0.2 0.024 245);
+  --card-foreground: oklch(0.92 0.035 86);
+  --popover: oklch(0.2 0.024 245);
+  --popover-foreground: oklch(0.92 0.035 86);
+  --primary: oklch(0.75 0.15 76);
+  --primary-foreground: oklch(0.18 0.023 244);
+  --secondary: oklch(0.28 0.05 188);
+  --secondary-foreground: oklch(0.9 0.035 86);
+  --muted: oklch(0.24 0.025 244);
+  --muted-foreground: oklch(0.69 0.026 84);
+  --accent: oklch(0.66 0.17 32);
+  --accent-foreground: oklch(0.97 0.02 85);
+  --destructive: oklch(0.6 0.19 25);
+  --destructive-foreground: oklch(0.97 0.02 85);
+  --border: oklch(0.36 0.031 244);
+  --input: oklch(0.31 0.028 244);
+  --ring: oklch(0.75 0.15 76);
+  --game-sky: oklch(0.12 0.018 244);
+  --game-stone: oklch(0.31 0.03 244);
+  --game-stone-dark: oklch(0.21 0.022 244);
+  --game-stone-light: oklch(0.48 0.042 76);
+  --game-rune: oklch(0.71 0.13 190);
+  --game-fire: oklch(0.71 0.19 36);
+  --game-storm: oklch(0.75 0.15 195);
+  --game-soul: oklch(0.65 0.16 345);
+  --game-foe: oklch(0.54 0.19 28);
+  --game-skin: oklch(0.59 0.06 68);
+  --game-gold: oklch(0.78 0.15 82);
+  --game-fill: oklch(0.37 0.035 245);
 }
 
 .dark {
@@ -152,5 +188,329 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    margin: 0;
   }
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.game-shell {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 620px;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--foreground);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.game-scene {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  background: var(--game-sky);
+  touch-action: none;
+}
+
+.game-scene canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+
+.game-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--game-gold);
+  background: var(--game-sky);
+  font: 700 13px var(--font-mono);
+}
+
+.game-scanlines,
+.game-vignette {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.game-scanlines {
+  opacity: 0.18;
+  background: repeating-linear-gradient(to bottom, color-mix(in oklab, var(--game-sky) 42%, transparent) 0 1px, transparent 1px 4px);
+}
+
+.game-vignette {
+  background: radial-gradient(ellipse at center, transparent 48%, color-mix(in oklab, var(--game-sky) 76%, transparent) 100%);
+}
+
+.game-topbar,
+.game-readout,
+.game-weapon-dock,
+.game-touch-controls,
+.game-reticle,
+.game-result-scrim {
+  position: absolute;
+  z-index: 3;
+}
+
+.game-topbar {
+  top: max(12px, env(safe-area-inset-top));
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.game-brand,
+.game-top-actions,
+.game-readout-label,
+.game-health-line,
+.game-weapon-button,
+.game-move-toolbar {
+  display: flex;
+  align-items: center;
+}
+
+.game-brand { min-width: 0; gap: 9px; }
+.game-seal {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border: 1px solid color-mix(in oklab, var(--game-gold) 54%, transparent);
+  color: var(--game-gold);
+  background: color-mix(in oklab, var(--game-sky) 82%, transparent);
+}
+.game-seal svg { width: 20px; height: 20px; }
+.game-brand-copy { min-width: 0; }
+.game-brand-copy p,
+.game-brand-copy h1,
+.game-readout-label,
+.game-stat-readout strong,
+.game-ammo-readout strong,
+.game-control-caption,
+.game-result-kicker,
+.game-result-panel h2,
+.game-result-summary { margin: 0; }
+.game-brand-copy p { color: var(--game-gold); font: 700 9px var(--font-mono); }
+.game-brand-copy h1 {
+  max-width: 205px;
+  overflow: hidden;
+  color: var(--foreground);
+  font: 700 15px var(--font-display);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-top-actions { flex: 0 0 auto; gap: 6px; }
+.game-level-chip {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 7px;
+  border: 1px solid color-mix(in oklab, var(--game-gold) 36%, transparent);
+  color: var(--game-gold);
+  background: color-mix(in oklab, var(--game-sky) 80%, transparent);
+  font: 700 9px var(--font-mono);
+  white-space: nowrap;
+}
+.game-status-dot { width: 6px; height: 6px; background: var(--game-rune); }
+.game-icon-button {
+  width: 34px;
+  height: 34px;
+  border-color: color-mix(in oklab, var(--foreground) 25%, transparent);
+  border-radius: 2px;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--game-sky) 77%, transparent);
+}
+.game-icon-button svg { width: 16px; height: 16px; }
+
+.game-readout {
+  top: 65px;
+  left: max(14px, env(safe-area-inset-left));
+  right: max(14px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: minmax(100px, 1.4fr) minmax(43px, 0.6fr) minmax(60px, 0.8fr) minmax(72px, 0.9fr);
+  align-items: center;
+  gap: 6px;
+  min-height: 56px;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in oklab, var(--game-gold) 24%, transparent);
+  background: color-mix(in oklab, var(--game-sky) 88%, transparent);
+  backdrop-filter: blur(7px);
+}
+.game-health-readout,
+.game-stat-readout,
+.game-ammo-readout { min-width: 0; }
+.game-readout-label {
+  gap: 4px;
+  color: color-mix(in oklab, var(--foreground) 68%, transparent);
+  font: 700 8px var(--font-mono);
+  line-height: 1;
+  white-space: nowrap;
+}
+.game-readout-label svg { width: 12px; height: 12px; color: var(--game-gold); }
+.game-health-line { gap: 6px; margin-top: 6px; }
+.game-health-line progress {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in oklab, var(--foreground) 14%, transparent);
+  appearance: none;
+}
+.game-health-line progress::-webkit-progress-bar { background: color-mix(in oklab, var(--foreground) 14%, transparent); }
+.game-health-line progress::-webkit-progress-value,
+.game-health-line progress::-moz-progress-bar { background: var(--game-rune); }
+.game-health-line span { min-width: 20px; color: var(--foreground); font: 700 12px var(--font-mono); text-align: right; }
+.game-stat-readout,
+.game-ammo-readout { display: flex; flex-direction: column; gap: 5px; padding-left: 6px; border-left: 1px solid color-mix(in oklab, var(--foreground) 18%, transparent); }
+.game-stat-readout strong,
+.game-ammo-readout strong { color: var(--foreground); font: 700 16px var(--font-mono); line-height: 1; }
+.game-ammo-readout strong { color: var(--game-gold); }
+.game-ammo-readout small { color: color-mix(in oklab, var(--foreground) 68%, transparent); font: 700 9px var(--font-mono); }
+
+.game-weapon-dock {
+  top: 128px;
+  left: 50%;
+  display: flex;
+  width: min(430px, calc(100% - 28px));
+  gap: 4px;
+  transform: translateX(-50%);
+}
+.game-weapon-button {
+  position: relative;
+  justify-content: center;
+  width: 33.333%;
+  min-width: 0;
+  height: 38px;
+  gap: 5px;
+  padding: 0 5px;
+  border-color: color-mix(in oklab, var(--foreground) 22%, transparent);
+  border-radius: 2px;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--game-sky) 84%, transparent);
+  font: 700 9px var(--font-mono);
+}
+.game-weapon-button svg { width: 14px; height: 14px; color: var(--game-gold); }
+.game-weapon-button kbd { position: absolute; top: 2px; right: 3px; color: color-mix(in oklab, var(--foreground) 56%, transparent); font: 700 7px var(--font-mono); }
+.game-weapon-button.is-selected { border-color: var(--game-gold); color: var(--game-gold); background: color-mix(in oklab, var(--game-gold) 14%, var(--game-sky)); box-shadow: inset 0 -2px 0 var(--game-gold); }
+
+.game-reticle { top: 50%; left: 50%; display: grid; width: 18px; height: 18px; place-items: center; transform: translate(-50%, -50%); pointer-events: none; }
+.game-reticle::before,
+.game-reticle::after { position: absolute; content: ""; background: color-mix(in oklab, var(--foreground) 84%, transparent); }
+.game-reticle::before { width: 1px; height: 18px; }
+.game-reticle::after { width: 18px; height: 1px; }
+.game-reticle span { z-index: 1; width: 3px; height: 3px; background: var(--game-gold); }
+
+.game-touch-controls {
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.game-fire-side,
+.game-move-side { display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+.game-control-caption { color: color-mix(in oklab, var(--foreground) 62%, transparent); font: 700 9px var(--font-mono); text-align: center; }
+.game-fire-button {
+  display: flex;
+  width: 84px;
+  height: 84px;
+  flex-direction: column;
+  gap: 5px;
+  border: 1px solid color-mix(in oklab, var(--game-fire) 78%, var(--foreground));
+  border-radius: 50%;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--game-fire) 38%, var(--game-sky));
+  box-shadow: inset 0 0 0 5px color-mix(in oklab, var(--game-fire) 16%, transparent);
+  font: 700 10px var(--font-mono);
+  touch-action: none;
+}
+.game-fire-button:active { transform: scale(0.96); background: color-mix(in oklab, var(--game-fire) 56%, var(--game-sky)); }
+.game-fire-button svg { width: 27px; height: 27px; }
+.game-move-side { align-items: flex-end; }
+.game-move-toolbar { width: 100%; justify-content: space-between; gap: 8px; }
+.game-reload-button {
+  height: 27px;
+  gap: 5px;
+  border-color: color-mix(in oklab, var(--foreground) 25%, transparent);
+  border-radius: 2px;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--game-sky) 86%, transparent);
+  font: 700 8px var(--font-mono);
+}
+.game-reload-button svg { width: 13px; height: 13px; color: var(--game-gold); }
+.game-dpad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 3px; touch-action: none; }
+.game-pad-button {
+  width: 44px;
+  height: 44px;
+  border-color: color-mix(in oklab, var(--foreground) 35%, transparent);
+  border-radius: 2px;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--game-sky) 86%, transparent);
+  touch-action: none;
+}
+.game-pad-button svg { width: 19px; height: 19px; }
+.game-pad-button:active { border-color: var(--game-gold); color: var(--game-gold); background: color-mix(in oklab, var(--game-gold) 20%, var(--game-sky)); }
+.game-pad-core { border: 1px solid color-mix(in oklab, var(--game-gold) 40%, transparent); background: color-mix(in oklab, var(--game-stone) 65%, transparent); }
+
+.game-result-scrim { z-index: 5; inset: 0; display: grid; place-items: center; padding: 20px; background: color-mix(in oklab, var(--game-sky) 72%, transparent); backdrop-filter: blur(5px); }
+.game-result-panel { width: min(390px, 100%); padding: 25px 22px 22px; border: 1px solid color-mix(in oklab, var(--game-gold) 55%, transparent); color: var(--foreground); background: var(--game-sky); text-align: center; }
+.game-result-kicker { color: var(--game-rune); font: 700 9px var(--font-mono); }
+.game-result-panel h2 { margin-top: 9px; color: var(--game-gold); font: 700 28px var(--font-display); }
+.game-result-summary { min-height: 18px; margin-top: 8px; color: color-mix(in oklab, var(--foreground) 70%, transparent); font: 12px var(--font-mono); }
+.game-result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 21px; }
+.game-result-button { min-height: 40px; border-radius: 2px; font: 700 10px var(--font-mono); }
+.game-result-button svg { width: 15px; height: 15px; }
+
+@media (min-width: 760px) {
+  .game-topbar { top: max(18px, env(safe-area-inset-top)); left: 24px; right: 24px; }
+  .game-brand-copy h1 { font-size: 19px; }
+  .game-readout { top: 88px; left: 24px; right: auto; width: min(560px, calc(100% - 48px)); min-height: 68px; gap: 16px; padding: 8px 13px; }
+  .game-weapon-dock { top: 174px; width: min(500px, calc(100% - 48px)); }
+  .game-weapon-button { height: 46px; font-size: 11px; }
+  .game-touch-controls { right: 28px; bottom: 24px; left: 28px; }
+  .game-fire-button { width: 108px; height: 108px; }
+  .game-dpad { grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 54px); }
+  .game-pad-button { width: 54px; height: 54px; }
+}
+
+@media (max-width: 420px) {
+  .game-brand-copy h1 { max-width: 178px; font-size: 13px; }
+  .game-seal { width: 32px; height: 32px; flex-basis: 32px; }
+  .game-seal svg { width: 18px; height: 18px; }
+  .game-level-chip { min-height: 30px; padding: 0 6px; font-size: 8px; }
+  .game-icon-button { width: 31px; height: 31px; }
+}
+
+@media (max-height: 700px) {
+  .game-touch-controls { bottom: max(8px, env(safe-area-inset-bottom)); }
+  .game-dpad { grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 40px); }
+  .game-pad-button { width: 40px; height: 40px; }
+  .game-fire-button { width: 76px; height: 76px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
