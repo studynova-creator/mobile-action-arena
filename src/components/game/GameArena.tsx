@@ -6,25 +6,106 @@ import {
   ChevronRight,
   ChevronUp,
   Flame,
+  ImagePlus,
   Pause,
   Play,
   RotateCcw,
   RotateCw,
   Shield,
   Sparkles,
+  Trash2,
   Volume2,
   VolumeX,
   Zap,
 } from "lucide-react";
 
+import type { ChangeEvent, PointerEvent as ReactPointerEvent, RefObject } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { LEVELS, WEAPONS } from "@/lib/ash-keep-rules";
+import { isPngFile } from "@/lib/game-sprite-file";
 import type { WeaponId } from "@/lib/ash-keep-rules";
 import type { ArenaControls, GameAudioEvent, HudSnapshot } from "./game-types";
 
 const GameWorld = lazy(() => import("./GameWorld"));
 
 type Direction = "forward" | "back" | "left" | "right";
+type SpriteKind = "enemy" | "gun";
+
+interface SpriteAsset {
+  url: string;
+  name: string;
+}
+
+function SpriteUploadField({
+  id,
+  label,
+  asset,
+  inputRef,
+  onChange,
+  onRemove,
+}: {
+  id: string;
+  label: string;
+  asset: SpriteAsset | null;
+  inputRef: RefObject<HTMLInputElement | null>;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="game-sprite-field" aria-labelledby={`${id}-sprite-label`}>
+      <p className="game-sprite-field-label" id={`${id}-sprite-label`}>{label}</p>
+      <div className="game-sprite-preview">
+        {asset ? (
+          <img src={asset.url} alt={`${label} preview`} draggable={false} />
+        ) : (
+          <span className="game-sprite-empty" aria-hidden="true"><ImagePlus /></span>
+        )}
+      </div>
+      <p className="game-sprite-name" title={asset?.name ?? "Default game sprite"}>
+        {asset?.name ?? "DEFAULT SPRITE"}
+      </p>
+      <div className="game-sprite-field-actions">
+        <Button
+          type="button"
+          variant="outline"
+          className="game-sprite-upload-button"
+          onClick={() => inputRef.current?.click()}
+        >
+          <ImagePlus />
+          <span>{asset ? "REPLACE PNG" : "CHOOSE PNG"}</span>
+        </Button>
+        {asset && (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="game-sprite-remove-button"
+            aria-label={`Remove ${label}`}
+            title={`Remove ${label}`}
+            onClick={onRemove}
+          >
+            <Trash2 />
+          </Button>
+        )}
+      </div>
+      <input
+        ref={inputRef}
+        className="game-sprite-file-input"
+        type="file"
+        accept="image/png,.png"
+        aria-label={`Choose ${label} PNG`}
+        onChange={onChange}
+      />
+    </div>
+  );
+}
 
 const makeInitialHud = (): HudSnapshot => {
   const firstWeapon = WEAPONS[0];
@@ -72,24 +153,40 @@ class ArcaneAudio {
 
     if (this.context.state === "suspended") void this.context.resume();
     if (this.ambience.length === 0 && this.musicBus) {
-      const first = this.context.createOscillator();
-      const firstGain = this.context.createGain();
-      first.type = "triangle";
-      first.frequency.value = 55;
-      firstGain.gain.value = 0.11;
-      first.connect(firstGain);
-      firstGain.connect(this.musicBus);
-      first.start();
+      const filter = this.context.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 360;
+      filter.Q.value = 0.8;
+      filter.connect(this.musicBus);
 
-      const second = this.context.createOscillator();
-      const secondGain = this.context.createGain();
-      second.type = "sine";
-      second.frequency.value = 82.41;
-      secondGain.gain.value = 0.065;
-      second.connect(secondGain);
-      secondGain.connect(this.musicBus);
-      second.start();
-      this.ambience = [first, second];
+      const makeDrone = (type: OscillatorType, frequency: number, volume: number, detune: number) => {
+        const oscillator = this.context?.createOscillator();
+        const gain = this.context?.createGain();
+        if (!oscillator || !gain) return null;
+        oscillator.type = type;
+        oscillator.frequency.value = frequency;
+        oscillator.detune.value = detune;
+        gain.gain.value = volume;
+        oscillator.connect(gain);
+        gain.connect(filter);
+        oscillator.start();
+        return oscillator;
+      };
+
+      const first = makeDrone("triangle", 55, 0.1, -3);
+      const second = makeDrone("sawtooth", 82.41, 0.032, 4);
+      const third = makeDrone("square", 110, 0.012, 0);
+      const filterLfo = this.context.createOscillator();
+      const filterDepth = this.context.createGain();
+      filterLfo.type = "sine";
+      filterLfo.frequency.value = 0.075;
+      filterDepth.gain.value = 94;
+      filterLfo.connect(filterDepth);
+      filterDepth.connect(filter.frequency);
+      filterLfo.start();
+      this.ambience = [first, second, third, filterLfo].filter(
+        (oscillator): oscillator is OscillatorNode => oscillator !== null,
+      );
     }
   }
 
@@ -148,21 +245,23 @@ class ArcaneAudio {
 
     if (event === "shot") {
       if (weaponId === "ember-rod") {
-        this.playTone(245, 58, 0.19, 0.3, "sawtooth");
-        this.playNoise(0.12, 0.13, 1100);
+        this.playTone(340, 62, 0.14, 0.25, "square");
+        this.playTone(1420, 720, 0.055, 0.055, "square");
+        this.playNoise(0.08, 0.12, 1800);
       } else if (weaponId === "storm-staff") {
-        this.playTone(1050, 115, 0.16, 0.21, "square");
-        this.playNoise(0.1, 0.08, 2400);
+        this.playTone(1280, 220, 0.12, 0.2, "square");
+        this.playNoise(0.07, 0.08, 2600);
       } else {
-        this.playTone(180, 39, 0.28, 0.34, "triangle");
-        this.playNoise(0.2, 0.2, 720);
+        this.playTone(170, 34, 0.24, 0.29, "triangle");
+        this.playTone(620, 150, 0.17, 0.085, "sawtooth");
+        this.playNoise(0.14, 0.15, 850);
       }
       return;
     }
 
     const effects: Record<Exclude<GameAudioEvent, "shot">, [number, number, number, number, OscillatorType]> = {
-      impact: [360, 92, 0.14, 0.2, "triangle"],
-      "enemy-down": [210, 36, 0.36, 0.25, "square"],
+      impact: [460, 120, 0.11, 0.24, "square"],
+      "enemy-down": [280, 55, 0.32, 0.28, "square"],
       "player-hit": [122, 48, 0.33, 0.32, "sawtooth"],
       reload: [620, 250, 0.2, 0.16, "sine"],
       victory: [392, 784, 0.44, 0.18, "triangle"],
@@ -170,6 +269,7 @@ class ArcaneAudio {
     };
     const [start, end, duration, volume, type] = effects[event];
     this.playTone(start, end, duration, volume, type);
+    if (event === "enemy-down") this.playTone(690, 180, 0.24, 0.075, "triangle");
     if (event === "impact" || event === "enemy-down" || event === "player-hit") {
       this.playNoise(duration * 0.72, volume * 0.42, event === "impact" ? 950 : 540);
     }
@@ -194,9 +294,17 @@ export default function GameArena() {
   const [hydrated, setHydrated] = useState(false);
   const [hud, setHud] = useState<HudSnapshot>(makeInitialHud);
   const [soundOn, setSoundOn] = useState(true);
+  const [customSpritesOpen, setCustomSpritesOpen] = useState(false);
+  const [enemySprite, setEnemySprite] = useState<SpriteAsset | null>(null);
+  const [gunSprite, setGunSprite] = useState<SpriteAsset | null>(null);
+  const [spriteUploadError, setSpriteUploadError] = useState("");
   const [roundId, setRoundId] = useState(0);
   const sceneRef = useRef<HTMLDivElement>(null);
   const soundRef = useRef<ArcaneAudio | null>(null);
+  const enemySpriteUrlRef = useRef<string | null>(null);
+  const gunSpriteUrlRef = useRef<string | null>(null);
+  const enemySpriteInputRef = useRef<HTMLInputElement>(null);
+  const gunSpriteInputRef = useRef<HTMLInputElement>(null);
   const soundOnRef = useRef(soundOn);
   const phaseRef = useRef(hud.phase);
   const directionsRef = useRef<Set<Direction>>(new Set());
@@ -226,9 +334,41 @@ export default function GameArena() {
   useEffect(
     () => () => {
       soundRef.current?.dispose();
+      if (enemySpriteUrlRef.current) URL.revokeObjectURL(enemySpriteUrlRef.current);
+      if (gunSpriteUrlRef.current) URL.revokeObjectURL(gunSpriteUrlRef.current);
     },
     [],
   );
+
+  const handleSpriteFile = (kind: SpriteKind) => async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+
+    if (!(await isPngFile(file))) {
+      setSpriteUploadError("That file is not a PNG image. Choose a PNG file.");
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    const urlRef = kind === "enemy" ? enemySpriteUrlRef : gunSpriteUrlRef;
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = url;
+    const asset = { url, name: file.name };
+    if (kind === "enemy") setEnemySprite(asset);
+    else setGunSprite(asset);
+    setSpriteUploadError("");
+  };
+
+  const removeSprite = (kind: SpriteKind) => {
+    const urlRef = kind === "enemy" ? enemySpriteUrlRef : gunSpriteUrlRef;
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = null;
+    if (kind === "enemy") setEnemySprite(null);
+    else setGunSprite(null);
+    setSpriteUploadError("");
+  };
 
   const ensureAudio = useCallback(() => {
     if (!soundRef.current) soundRef.current = new ArcaneAudio();
@@ -409,6 +549,7 @@ export default function GameArena() {
             <GameWorld
               key={roundId}
               controlsRef={controlsRef}
+              enemySpriteUrl={enemySprite?.url ?? null}
               roundId={roundId}
               onHudUpdate={receiveHud}
               onAudio={playAudio}
@@ -437,8 +578,19 @@ export default function GameArena() {
             variant="outline"
             size="icon"
             className="game-icon-button"
-            aria-label={soundOn ? "Mute sound" : "Enable sound"}
-            title={soundOn ? "Mute sound" : "Enable sound"}
+            aria-label="Custom Sprites"
+            title="Custom Sprites"
+            aria-haspopup="dialog"
+            onClick={() => setCustomSpritesOpen(true)}
+          >
+            <ImagePlus />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className="game-icon-button"
+            aria-label={soundOn ? "Mute sound" : "Unmute sound"}
+            title={soundOn ? "Mute sound" : "Unmute sound"}
             onClick={toggleSound}
           >
             {soundOn ? <Volume2 /> : <VolumeX />}
@@ -456,6 +608,36 @@ export default function GameArena() {
           </Button>
         </div>
       </header>
+
+      <Dialog open={customSpritesOpen} onOpenChange={setCustomSpritesOpen}>
+        <DialogContent className="game-sprite-dialog">
+          <DialogHeader>
+            <DialogTitle>Custom Sprites</DialogTitle>
+            <DialogDescription>
+              Choose PNG images from this device. They stay here until you refresh the game.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="game-sprite-options">
+            <SpriteUploadField
+              id="enemy"
+              label="ENEMY PNG"
+              asset={enemySprite}
+              inputRef={enemySpriteInputRef}
+              onChange={handleSpriteFile("enemy")}
+              onRemove={() => removeSprite("enemy")}
+            />
+            <SpriteUploadField
+              id="gun"
+              label="PLAYER GUN PNG"
+              asset={gunSprite}
+              inputRef={gunSpriteInputRef}
+              onChange={handleSpriteFile("gun")}
+              onRemove={() => removeSprite("gun")}
+            />
+          </div>
+          <p className="game-sprite-error" aria-live="polite">{spriteUploadError}</p>
+        </DialogContent>
+      </Dialog>
 
       <section className="game-readout" aria-label="Game status">
         <div className="game-health-readout">
@@ -496,6 +678,16 @@ export default function GameArena() {
       </nav>
 
       <div className="game-reticle" aria-hidden="true"><span /></div>
+
+      {gunSprite && (
+        <img
+          className="game-gun-sprite"
+          src={gunSprite.url}
+          alt=""
+          aria-hidden="true"
+          draggable={false}
+        />
+      )}
 
       <div className="game-touch-controls">
         <div className="game-fire-side">
