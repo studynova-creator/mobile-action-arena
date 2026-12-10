@@ -31,6 +31,7 @@ interface Palette {
 
 interface GameWorldProps {
   controlsRef: React.RefObject<ArenaControls>;
+  enemySpriteUrl: string | null;
   roundId: number;
   onHudUpdate: (snapshot: HudSnapshot) => void;
   onAudio: (event: GameAudioEvent, weaponId: ArenaControls["weaponId"]) => void;
@@ -116,6 +117,37 @@ function createStoneTexture(base: string, light: string, dark: string) {
   return texture;
 }
 
+function useEnemySpriteTexture(url: string | null) {
+  const [loadedSprite, setLoadedSprite] = useState<{ url: string; texture: THREE.Texture } | null>(null);
+
+  useEffect(() => {
+    if (!url) return;
+    let active = true;
+    const texture = new THREE.TextureLoader().load(
+      url,
+      (loadedTexture) => {
+        loadedTexture.colorSpace = THREE.SRGBColorSpace;
+        loadedTexture.magFilter = THREE.NearestFilter;
+        loadedTexture.minFilter = THREE.NearestFilter;
+        loadedTexture.generateMipmaps = false;
+        if (active) setLoadedSprite({ url, texture: loadedTexture });
+        else loadedTexture.dispose();
+      },
+      undefined,
+      () => {
+        if (active) setLoadedSprite(null);
+      },
+    );
+
+    return () => {
+      active = false;
+      texture.dispose();
+    };
+  }, [url]);
+
+  return loadedSprite?.url === url ? loadedSprite.texture : null;
+}
+
 function containsObject(parent: THREE.Object3D, object: THREE.Object3D) {
   let current: THREE.Object3D | null = object;
   while (current) {
@@ -129,13 +161,19 @@ function EnemyModel({
   enemy,
   index,
   palette,
+  enemyTexture,
   groupRefs,
 }: {
   enemy: SimEnemy;
   index: number;
   palette: Palette;
+  enemyTexture: THREE.Texture | null;
   groupRefs: React.MutableRefObject<Array<THREE.Group | null>>;
 }) {
+  const image = enemyTexture?.image as { width?: number; height?: number } | undefined;
+  const aspect = image?.width && image.height ? image.width / image.height : 0.78;
+  const spriteWidth = Math.max(0.7, Math.min(2.2, aspect * 1.9));
+
   return (
     <group
       ref={(group) => {
@@ -144,22 +182,38 @@ function EnemyModel({
       position={[enemy.x, 0, enemy.z]}
       userData={{ enemyId: enemy.id }}
     >
-      <mesh name="enemy-body" position={[0, 0.88, 0]} castShadow>
-        <capsuleGeometry args={[0.34, 0.62, 4, 7]} />
-        <meshStandardMaterial color={palette.foe} emissive={palette.foe} emissiveIntensity={0.16} flatShading />
-      </mesh>
-      <mesh position={[0, 1.57, 0.015]} castShadow>
-        <sphereGeometry args={[0.33, 8, 6]} />
-        <meshStandardMaterial color={palette.stoneLight} flatShading />
-      </mesh>
-      <mesh position={[0, 1.61, 0.29]}>
-        <boxGeometry args={[0.31, 0.075, 0.035]} />
-        <meshBasicMaterial color={palette.fire} />
-      </mesh>
-      <mesh position={[0, 1.94, -0.02]} rotation={[0, 0, Math.PI]}>
-        <coneGeometry args={[0.13, 0.43, 4]} />
-        <meshStandardMaterial color={palette.gold} flatShading />
-      </mesh>
+      {enemyTexture ? (
+        <mesh name="enemy-sprite" position={[0, 1.02, 0]}>
+          <planeGeometry args={[spriteWidth, 1.9]} />
+          <meshBasicMaterial
+            map={enemyTexture}
+            transparent
+            alphaTest={0.025}
+            depthWrite={false}
+            side={THREE.DoubleSide}
+            toneMapped={false}
+          />
+        </mesh>
+      ) : (
+        <>
+          <mesh name="enemy-body" position={[0, 0.88, 0]} castShadow>
+            <capsuleGeometry args={[0.34, 0.62, 4, 7]} />
+            <meshStandardMaterial color={palette.foe} emissive={palette.foe} emissiveIntensity={0.16} flatShading />
+          </mesh>
+          <mesh position={[0, 1.57, 0.015]} castShadow>
+            <sphereGeometry args={[0.33, 8, 6]} />
+            <meshStandardMaterial color={palette.stoneLight} flatShading />
+          </mesh>
+          <mesh position={[0, 1.61, 0.29]}>
+            <boxGeometry args={[0.31, 0.075, 0.035]} />
+            <meshBasicMaterial color={palette.fire} />
+          </mesh>
+          <mesh position={[0, 1.94, -0.02]} rotation={[0, 0, Math.PI]}>
+            <coneGeometry args={[0.13, 0.43, 4]} />
+            <meshStandardMaterial color={palette.gold} flatShading />
+          </mesh>
+        </>
+      )}
     </group>
   );
 }
@@ -249,6 +303,7 @@ function LookControls({
 
 function ArenaScene({
   controlsRef,
+  enemySpriteUrl,
   roundId,
   onHudUpdate,
   onAudio,
@@ -256,6 +311,7 @@ function ArenaScene({
   onStart,
 }: GameWorldProps) {
   const { camera, gl, scene } = useThree();
+  const enemyTexture = useEnemySpriteTexture(enemySpriteUrl);
   const perspectiveCamera = camera as THREE.PerspectiveCamera;
   const paletteState = useState<Palette | null>(null);
   const palette = paletteState[0];
@@ -595,6 +651,7 @@ function ArenaScene({
           enemy={enemy}
           index={index}
           palette={palette}
+          enemyTexture={enemyTexture}
           groupRefs={groupRefs}
         />
       ))}

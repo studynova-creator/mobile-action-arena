@@ -1,3 +1,5 @@
-- [ ] Build an original, single-level DOS-era fantasy maze shooter inspired by Heretic, with right-side movement and left-side firing.
-- [ ] Add three spell weapons, responsive controls, synthesized effects and ambient audio.
-- [ ] Run focused tests and verify the live game flow on desktop and mobile.
+- [x] Build an original, single-level DOS-era fantasy maze shooter inspired by Heretic, with right-side movement and left-side firing.
+- [x] Add three spell weapons, responsive controls, synthesized effects and ambient audio.
+- [ ] Add device uploads for enemy and player-gun PNG sprites and apply them in gameplay.
+- [ ] Tune retro Web Audio effects and keep the main-screen mute control.
+- [ ] Run focused tests and verify the upload flow on desktop and mobile.
