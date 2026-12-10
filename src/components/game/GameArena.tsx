@@ -19,7 +19,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import type { ChangeEvent, PointerEvent as ReactPointerEvent, RefObject } from "react";
+import type { ChangeEvent, RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
