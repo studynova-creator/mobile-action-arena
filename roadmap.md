@@ -3,3 +3,4 @@
 - [ ] Add device uploads for enemy and player-gun PNG sprites and apply them in gameplay.
 - [ ] Tune retro Web Audio effects and keep the main-screen mute control.
 - [ ] Run focused tests and verify the upload flow on desktop and mobile.
+- [ ] Limit encounters to three enemies per area, then open a door to the outdoor courtyard and final exit.

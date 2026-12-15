@@ -32,4 +32,5 @@ use the editor.
 ## Game architecture
 
 - Keep game rules in plain TypeScript, mount the React Three Fiber canvas client-only, and mark its wrapper ready after the first rendered frame so simulation stays testable without running browser graphics during server rendering.
+- Keep area layouts and three-enemy door progression as data and pure simulation transitions, so each new space remains deterministic and testable.
 - Keep user-selected enemy and weapon PNGs as local browser object URLs; render the enemy texture in the scene and the gun as a non-interactive screen overlay so uploads never require remote storage.
